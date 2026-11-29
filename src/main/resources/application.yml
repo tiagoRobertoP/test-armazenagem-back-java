@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: armazenagem
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/armazenagem}
+    username: ${DB_USER:armazenagem}
+    password: ${DB_PASSWORD:armazenagem}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # O esquema é criado pelo Flyway; o Hibernate só confere o mapeamento.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # Datas e horas são gravadas em UTC, em colunas DATETIME.
+        jdbc.time_zone: UTC
+        type.preferred_instant_jdbc_type: TIMESTAMP
+
+server:
+  port: ${SERVER_PORT:8080}
+
+armazem:
+  # Zona usada para decidir o que é "hoje" nas regras do armazém.
+  zona: ${ARMAZEM_ZONA:America/Sao_Paulo}
