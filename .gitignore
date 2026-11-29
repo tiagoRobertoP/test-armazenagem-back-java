@@ -1,0 +1,17 @@
+target/
+
+### IDEs ###
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+
+### Outros ###
+*.log
+.env
