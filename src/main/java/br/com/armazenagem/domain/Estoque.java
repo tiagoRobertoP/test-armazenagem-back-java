@@ -42,6 +42,15 @@ public class Estoque {
         this.quantidade = quantidade;
     }
 
+    public void adicionar(BigDecimal quantidade) {
+        this.quantidade = this.quantidade.add(quantidade);
+    }
+
+    /** Quem chama garante que há saldo suficiente. */
+    public void retirar(BigDecimal quantidade) {
+        this.quantidade = this.quantidade.subtract(quantidade);
+    }
+
     public Long getId() {
         return id;
     }

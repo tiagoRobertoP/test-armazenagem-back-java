@@ -11,32 +11,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
 
-import com.jayway.jsonpath.JsonPath;
-
+import br.com.armazenagem.apoio.TesteDeIntegracao;
 import br.com.armazenagem.domain.Compartimento;
 import br.com.armazenagem.repository.CompartimentoRepository;
 
 /**
- * Sobe a aplicação inteira sobre o H2 em modo MySQL. Além dos cenários abaixo,
- * a própria inicialização confere que as migrações rodam e que o mapeamento
- * das entidades bate com o esquema ({@code ddl-auto=validate}).
+ * Cadastro de ingredientes e estado inicial do armazém. Além dos cenários
+ * abaixo, a própria inicialização confere que as migrações rodam e que o
+ * mapeamento das entidades bate com o esquema ({@code ddl-auto=validate}).
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class ArmazenagemIntegrationTest {
-
-    private static final String INGREDIENTES = "/api/v1/ingredientes";
-    private static final String COMPARTIMENTOS = "/api/v1/compartimentos";
-
-    @Autowired
-    private MockMvc mockMvc;
+class ArmazenagemIntegrationTest extends TesteDeIntegracao {
 
     @Autowired
     private CompartimentoRepository compartimentoRepository;
@@ -76,14 +62,7 @@ class ArmazenagemIntegrationTest {
 
     @Test
     void cicloCompletoDeUmIngrediente() throws Exception {
-        // cadastra
-        String criado = mockMvc.perform(post(INGREDIENTES).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"nome": "Leite integral", "tipo": "LIQUIDO"}
-                        """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.unidade").value("L"))
-                .andReturn().getResponse().getContentAsString();
-        int id = JsonPath.read(criado, "$.id");
+        int id = cadastrarIngrediente("Leite integral", "LIQUIDO");
 
         // o mesmo nome, com outra caixa, é recusado
         mockMvc.perform(post(INGREDIENTES).contentType(MediaType.APPLICATION_JSON).content("""
@@ -95,7 +74,9 @@ class ArmazenagemIntegrationTest {
         // busca
         mockMvc.perform(get(INGREDIENTES + "/" + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome").value("Leite integral"));
+                .andExpect(jsonPath("$.nome").value("Leite integral"))
+                .andExpect(jsonPath("$.unidade").value("L"))
+                .andExpect(jsonPath("$.criadoEm").value("2026-11-29T15:00:00Z"));
 
         // altera nome e tipo (ainda não há movimentações)
         mockMvc.perform(put(INGREDIENTES + "/" + id).contentType(MediaType.APPLICATION_JSON).content("""
@@ -121,10 +102,10 @@ class ArmazenagemIntegrationTest {
 
     @Test
     void filtrosDaListagem() throws Exception {
-        cadastrar("Farinha de trigo", "SECO");
-        cadastrar("Farinha de milho", "SECO");
-        cadastrar("Óleo de soja", "LIQUIDO");
-        cadastrar("Manteiga 100%", "REFRIGERADO");
+        cadastrarIngrediente("Farinha de trigo", "SECO");
+        cadastrarIngrediente("Farinha de milho", "SECO");
+        cadastrarIngrediente("Óleo de soja", "LIQUIDO");
+        cadastrarIngrediente("Manteiga 100%", "REFRIGERADO");
 
         // por trecho do nome, sem diferenciar maiúsculas, em ordem alfabética
         mockMvc.perform(get(INGREDIENTES).param("nome", "FARINHA"))
@@ -150,11 +131,5 @@ class ArmazenagemIntegrationTest {
                 .andExpect(jsonPath("$[0].nome").value("Manteiga 100%"));
         mockMvc.perform(get(INGREDIENTES).param("nome", "%soja"))
                 .andExpect(jsonPath("$", hasSize(0)));
-    }
-
-    private void cadastrar(String nome, String tipo) throws Exception {
-        mockMvc.perform(post(INGREDIENTES).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\": \"%s\", \"tipo\": \"%s\"}".formatted(nome, tipo)))
-                .andExpect(status().isCreated());
     }
 }

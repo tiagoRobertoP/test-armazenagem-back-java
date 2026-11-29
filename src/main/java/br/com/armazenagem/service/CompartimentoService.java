@@ -1,7 +1,6 @@
 package br.com.armazenagem.service;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -11,7 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.armazenagem.config.ArmazemProperties;
+import br.com.armazenagem.config.RelogioDoArmazem;
 import br.com.armazenagem.domain.Compartimento;
 import br.com.armazenagem.domain.Estoque;
 import br.com.armazenagem.domain.TipoIngrediente;
@@ -29,15 +28,13 @@ public class CompartimentoService {
 
     private final CompartimentoRepository compartimentoRepository;
     private final EstoqueRepository estoqueRepository;
-    private final ArmazemProperties propriedades;
-    private final Clock clock;
+    private final RelogioDoArmazem relogio;
 
     public CompartimentoService(CompartimentoRepository compartimentoRepository,
-            EstoqueRepository estoqueRepository, ArmazemProperties propriedades, Clock clock) {
+            EstoqueRepository estoqueRepository, RelogioDoArmazem relogio) {
         this.compartimentoRepository = compartimentoRepository;
         this.estoqueRepository = estoqueRepository;
-        this.propriedades = propriedades;
-        this.clock = clock;
+        this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
@@ -55,9 +52,7 @@ public class CompartimentoService {
     public CompartimentoResponse buscar(String codigo) {
         Compartimento compartimento = compartimentoRepository
                 .findByCodigo(codigo.strip().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> new NaoEncontradoException(
-                        "Compartimento '%s' não encontrado. Os compartimentos são C1, C2, C3, C4 e C5."
-                                .formatted(codigo)));
+                .orElseThrow(() -> NaoEncontradoException.compartimento(codigo));
 
         return montar(compartimento, estoqueRepository.findComSaldoPorCompartimento(compartimento));
     }
@@ -69,7 +64,10 @@ public class CompartimentoService {
                 .setScale(ESCALA);
         boolean vazio = ocupada.signum() == 0;
 
-        LocalDate trocaLiberadaEm = vazio ? diaDaLiberacao(compartimento) : null;
+        // Regra do dia: esvaziado hoje, continua preso ao tipo até amanhã.
+        LocalDate trocaLiberadaEm = vazio
+                ? compartimento.diaDaLiberacao(relogio.hoje(), relogio.zona())
+                : null;
 
         // Vazio e sem bloqueio pendente: o tipo guardado no banco já não vale,
         // e o compartimento é apresentado como livre.
@@ -88,22 +86,5 @@ public class CompartimentoService {
                 vazio,
                 trocaLiberadaEm,
                 saldos.stream().map(ItemEstoqueResponse::de).toList());
-    }
-
-    /**
-     * Um compartimento que armazenou um tipo hoje só aceita outro tipo amanhã.
-     * Devolve esse "amanhã" se a última movimentação foi hoje, ou {@code null}
-     * se o compartimento nunca foi usado ou já está liberado.
-     */
-    private LocalDate diaDaLiberacao(Compartimento compartimento) {
-        if (compartimento.getTipoAtual() == null || compartimento.getUltimaMovimentacaoEm() == null) {
-            return null;
-        }
-        LocalDate hoje = LocalDate.now(clock.withZone(propriedades.zona()));
-        LocalDate diaDaUltimaMovimentacao = compartimento.getUltimaMovimentacaoEm()
-                .atZone(propriedades.zona())
-                .toLocalDate();
-
-        return diaDaUltimaMovimentacao.isBefore(hoje) ? null : diaDaUltimaMovimentacao.plusDays(1);
     }
 }

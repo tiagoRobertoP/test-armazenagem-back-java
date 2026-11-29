@@ -1,8 +1,5 @@
 package br.com.armazenagem.service;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.armazenagem.config.RelogioDoArmazem;
 import br.com.armazenagem.domain.Ingrediente;
 import br.com.armazenagem.domain.TipoIngrediente;
 import br.com.armazenagem.dto.IngredienteRequest;
@@ -29,13 +27,13 @@ public class IngredienteService {
 
     private final IngredienteRepository ingredienteRepository;
     private final MovimentacaoRepository movimentacaoRepository;
-    private final Clock clock;
+    private final RelogioDoArmazem relogio;
 
     public IngredienteService(IngredienteRepository ingredienteRepository,
-            MovimentacaoRepository movimentacaoRepository, Clock clock) {
+            MovimentacaoRepository movimentacaoRepository, RelogioDoArmazem relogio) {
         this.ingredienteRepository = ingredienteRepository;
         this.movimentacaoRepository = movimentacaoRepository;
-        this.clock = clock;
+        this.relogio = relogio;
     }
 
     @Transactional
@@ -44,7 +42,7 @@ public class IngredienteService {
         if (ingredienteRepository.existsByNomeIgnoreCase(nome)) {
             throw duplicado(nome);
         }
-        Ingrediente novo = new Ingrediente(nome, request.tipo(), agora());
+        Ingrediente novo = new Ingrediente(nome, request.tipo(), relogio.agora());
         return IngredienteResponse.de(salvar(novo));
     }
 
@@ -83,7 +81,7 @@ public class IngredienteService {
                             .formatted(ingrediente.getNome()));
         }
 
-        ingrediente.alterar(nome, request.tipo(), agora());
+        ingrediente.alterar(nome, request.tipo(), relogio.agora());
         return IngredienteResponse.de(salvar(ingrediente));
     }
 
@@ -100,7 +98,7 @@ public class IngredienteService {
 
     private Ingrediente buscarEntidade(Long id) {
         return ingredienteRepository.findById(id)
-                .orElseThrow(() -> new NaoEncontradoException("Ingrediente %d não encontrado.".formatted(id)));
+                .orElseThrow(() -> NaoEncontradoException.ingrediente(id));
     }
 
     /**
@@ -118,10 +116,5 @@ public class IngredienteService {
     private static RegraDeNegocioException duplicado(String nome) {
         return new RegraDeNegocioException(HttpStatus.CONFLICT, CodigoErro.INGREDIENTE_DUPLICADO,
                 "Já existe um ingrediente com o nome '%s'.".formatted(nome));
-    }
-
-    /** O banco guarda microssegundos; truncar aqui mantém a resposta igual ao que foi gravado. */
-    private Instant agora() {
-        return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 }
