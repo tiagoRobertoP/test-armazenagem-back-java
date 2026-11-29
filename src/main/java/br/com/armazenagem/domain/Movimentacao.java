@@ -69,6 +69,18 @@ public class Movimentacao {
         // exigido pelo JPA
     }
 
+    public Movimentacao(Instant dataHora, TipoOperacao tipoOperacao, BigDecimal quantidade, String responsavel,
+            Compartimento compartimento, Ingrediente ingrediente) {
+        this.dataHora = dataHora;
+        this.tipoOperacao = tipoOperacao;
+        this.quantidade = quantidade;
+        this.responsavel = responsavel;
+        this.compartimento = compartimento;
+        this.ingrediente = ingrediente;
+        this.tipoIngrediente = ingrediente.getTipo();
+        this.unidade = ingrediente.getTipo().getUnidade();
+    }
+
     public Long getId() {
         return id;
     }

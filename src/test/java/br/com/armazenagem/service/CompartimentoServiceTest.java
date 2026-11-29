@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import br.com.armazenagem.config.ArmazemProperties;
+import br.com.armazenagem.config.RelogioDoArmazem;
 import br.com.armazenagem.domain.Compartimento;
 import br.com.armazenagem.domain.Estoque;
 import br.com.armazenagem.domain.Ingrediente;
@@ -201,7 +202,7 @@ class CompartimentoServiceTest {
 
     private CompartimentoService servicoEm(Instant agora) {
         return new CompartimentoService(compartimentoRepository, estoqueRepository,
-                new ArmazemProperties(SAO_PAULO), Clock.fixed(agora, ZoneOffset.UTC));
+                new RelogioDoArmazem(Clock.fixed(agora, ZoneOffset.UTC), new ArmazemProperties(SAO_PAULO)));
     }
 
     private static Compartimento compartimento(Long id, String codigo, TipoIngrediente tipo, Instant ultimaMovimentacao) {

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import br.com.armazenagem.config.ArmazemProperties;
+import br.com.armazenagem.config.RelogioDoArmazem;
 import br.com.armazenagem.domain.Ingrediente;
 import br.com.armazenagem.domain.TipoIngrediente;
 import br.com.armazenagem.domain.Unidade;
@@ -53,8 +56,9 @@ class IngredienteServiceTest {
 
     @BeforeEach
     void criarServico() {
-        service = new IngredienteService(ingredienteRepository, movimentacaoRepository,
-                Clock.fixed(AGORA, ZoneOffset.UTC));
+        RelogioDoArmazem relogio = new RelogioDoArmazem(Clock.fixed(AGORA, ZoneOffset.UTC),
+                new ArmazemProperties(ZoneId.of("America/Sao_Paulo")));
+        service = new IngredienteService(ingredienteRepository, movimentacaoRepository, relogio);
     }
 
     // ---------- cadastrar ----------
@@ -103,6 +107,7 @@ class IngredienteServiceTest {
     // ---------- listar e buscar ----------
 
     @Test
+    @SuppressWarnings("unchecked")
     void listaOrdenandoPorNome() {
         when(ingredienteRepository.findAll(any(Specification.class), any(Sort.class)))
                 .thenReturn(List.of(existente(1L, "Açúcar", TipoIngrediente.SECO),

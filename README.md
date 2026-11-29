@@ -8,7 +8,25 @@ A documentação do projeto (regras de negócio, modelo de dados, contrato da AP
 
 ## Situação
 
-Etapa 1 de 3: cadastro de ingredientes e consulta dos compartimentos. Entrada e saída de estoque entram na Etapa 2; a consulta do histórico, na Etapa 3.
+Etapa 2 de 3: cadastro de ingredientes, consulta dos compartimentos e entrada e saída de estoque com todas as regras de armazenamento. A consulta do histórico entra na Etapa 3.
+
+## Regras de armazenamento
+
+- Cada compartimento guarda um tipo de ingrediente por vez. Ingredientes diferentes do mesmo tipo podem dividir o compartimento.
+- A capacidade depende do tipo: 600 kg de secos, 500 L de líquidos ou 400 kg de refrigerados.
+- Uma entrada só é aceita se couber no espaço livre.
+- Um compartimento que armazenou um tipo hoje só aceita outro tipo amanhã, mesmo que seja esvaziado. O dia é contado no horário de São Paulo.
+- Uma saída só é aceita se o ingrediente tiver saldo suficiente naquele compartimento.
+- Toda entrada e toda saída aceita grava um registro de histórico na mesma transação: se o histórico não puder ser gravado, o estoque não muda.
+
+Violação de qualquer regra retorna `400 Bad Request` com um `codigo` e uma mensagem com os números envolvidos:
+
+| `codigo` | Quando |
+|---|---|
+| `TIPO_INCOMPATIVEL` | o compartimento tem saldo de outro tipo |
+| `TROCA_DE_TIPO_NO_MESMO_DIA` | o compartimento está vazio, mas armazenou outro tipo hoje |
+| `CAPACIDADE_EXCEDIDA` | a entrada é maior que o espaço livre |
+| `ESTOQUE_INSUFICIENTE` | a saída é maior que o saldo do ingrediente |
 
 ## Como rodar
 
@@ -59,8 +77,9 @@ Também é possível rodá-los em container, sem JDK instalado, com `make test-b
 | `DELETE` | `/api/v1/ingredientes/{id}` | Exclui |
 | `GET` | `/api/v1/compartimentos` | Lista os 5 compartimentos com a ocupação |
 | `GET` | `/api/v1/compartimentos/{codigo}` | Detalha um compartimento |
+| `POST` | `/api/v1/movimentacoes` | Registra uma entrada ou saída |
 
-Exemplo:
+Cadastrar um ingrediente (os tipos são `SECO`, `LIQUIDO` e `REFRIGERADO`):
 
 ```
 curl -X POST http://localhost:8080/api/v1/ingredientes \
@@ -68,17 +87,23 @@ curl -X POST http://localhost:8080/api/v1/ingredientes \
   -d '{"nome": "Farinha de trigo", "tipo": "SECO"}'
 ```
 
-Os tipos são `SECO`, `LIQUIDO` e `REFRIGERADO`.
+Dar entrada de 250,5 kg no compartimento C1 (para saída, `"tipoOperacao": "SAIDA"`):
+
+```
+curl -X POST http://localhost:8080/api/v1/movimentacoes \
+  -H "Content-Type: application/json" \
+  -d '{"tipoOperacao": "ENTRADA", "compartimento": "C1", "ingredienteId": 1, "quantidade": 250.5, "responsavel": "Maria Silva"}'
+```
 
 Os erros seguem o formato `ProblemDetail`, com um campo `codigo`:
 
 ```json
 {
-  "title": "Conflict",
-  "status": 409,
-  "detail": "Já existe um ingrediente com o nome 'Farinha de trigo'.",
-  "instance": "/api/v1/ingredientes",
-  "codigo": "INGREDIENTE_DUPLICADO"
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "O compartimento C1 comporta 600 kg de ingredientes secos e tem 349,5 kg livres; a entrada de 400 kg não cabe.",
+  "instance": "/api/v1/movimentacoes",
+  "codigo": "CAPACIDADE_EXCEDIDA"
 }
 ```
 

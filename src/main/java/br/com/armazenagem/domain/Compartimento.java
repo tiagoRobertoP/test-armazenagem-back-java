@@ -1,6 +1,8 @@
 package br.com.armazenagem.domain;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -48,6 +50,39 @@ public class Compartimento {
         this.codigo = codigo;
         this.tipoAtual = tipoAtual;
         this.ultimaMovimentacaoEm = ultimaMovimentacaoEm;
+    }
+
+    /**
+     * Registra que houve uma entrada ou saída.
+     *
+     * @param tipo   tipo do compartimento depois da movimentação: o do ingrediente
+     *               que entrou, ou o mesmo de antes em uma saída
+     * @param quando instante da movimentação
+     */
+    public void registrarMovimentacao(TipoIngrediente tipo, Instant quando) {
+        this.tipoAtual = tipo;
+        this.ultimaMovimentacaoEm = quando;
+    }
+
+    /**
+     * Regra do dia: um compartimento que armazenou um tipo hoje só pode
+     * armazenar outro tipo amanhã.
+     *
+     * <p>Este é o único lugar em que a regra é calculada. Só faz sentido para um
+     * compartimento vazio; com saldo, a troca de tipo já é impossível.
+     *
+     * @param hoje dia atual na zona do armazém
+     * @param zona zona do armazém
+     * @return o dia a partir do qual o compartimento aceita outro tipo, ou
+     *         {@code null} se já aceita (nunca foi usado, ou a última
+     *         movimentação foi em um dia anterior)
+     */
+    public LocalDate diaDaLiberacao(LocalDate hoje, ZoneId zona) {
+        if (tipoAtual == null || ultimaMovimentacaoEm == null) {
+            return null;
+        }
+        LocalDate diaDaUltimaMovimentacao = ultimaMovimentacaoEm.atZone(zona).toLocalDate();
+        return diaDaUltimaMovimentacao.isBefore(hoje) ? null : diaDaUltimaMovimentacao.plusDays(1);
     }
 
     public Long getId() {
