@@ -1,6 +1,7 @@
 package br.com.armazenagem.exception;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -43,6 +44,12 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(RegraDeNegocioException.class)
     public ResponseEntity<Object> regraDeNegocio(RegraDeNegocioException ex, WebRequest request) {
+        // Uma linha por recusa. "Não encontrado" é rotina e fica fora do nível de aviso.
+        if (ex.getCodigo() == CodigoErro.NAO_ENCONTRADO) {
+            log.debug("Não encontrado: {}", ex.getMessage());
+        } else {
+            log.warn("Recusa {}: {}", ex.getCodigo(), ex.getMessage());
+        }
         ProblemDetail problema = problema(ex.getStatus(), ex.getCodigo(), ex.getMessage());
         return handleExceptionInternal(ex, problema, new HttpHeaders(), ex.getStatus(), request);
     }
@@ -175,8 +182,11 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
                 .collect(Collectors.joining("."));
     }
 
-    /** Para enums, completa a mensagem com a lista de valores possíveis. */
+    /** Completa a mensagem com o que é aceito: os valores de um enum ou o formato de uma data. */
     private static String valoresAceitos(Class<?> tipo) {
+        if (tipo == LocalDate.class) {
+            return " Use o formato AAAA-MM-DD.";
+        }
         if (tipo == null || !tipo.isEnum()) {
             return "";
         }

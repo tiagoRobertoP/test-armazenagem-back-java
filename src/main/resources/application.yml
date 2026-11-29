@@ -19,6 +19,20 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
+# Do Actuator, só a verificação de saúde fica exposta. Ela inclui a conexão com
+# o banco e é usada pelo healthcheck do Docker Compose.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+
 armazem:
   # Zona usada para decidir o que é "hoje" nas regras do armazém.
   zona: ${ARMAZEM_ZONA:America/Sao_Paulo}

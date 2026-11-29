@@ -94,15 +94,20 @@ public abstract class TesteDeIntegracao {
     /** Envia uma movimentação pela API, sem conferir o resultado. */
     protected ResultActions movimentar(String operacao, String compartimento, int ingredienteId,
             String quantidade) throws Exception {
+        return movimentar(operacao, compartimento, ingredienteId, quantidade, "Maria Silva");
+    }
+
+    protected ResultActions movimentar(String operacao, String compartimento, int ingredienteId,
+            String quantidade, String responsavel) throws Exception {
         return mockMvc.perform(post(MOVIMENTACOES).contentType(MediaType.APPLICATION_JSON).content("""
                 {
                   "tipoOperacao": "%s",
                   "compartimento": "%s",
                   "ingredienteId": %d,
                   "quantidade": %s,
-                  "responsavel": "Maria Silva"
+                  "responsavel": "%s"
                 }
-                """.formatted(operacao, compartimento, ingredienteId, quantidade)));
+                """.formatted(operacao, compartimento, ingredienteId, quantidade, responsavel)));
     }
 
     protected void entrada(String compartimento, int ingredienteId, String quantidade) throws Exception {

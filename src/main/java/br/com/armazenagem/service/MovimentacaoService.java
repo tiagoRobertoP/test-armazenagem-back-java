@@ -7,6 +7,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +40,8 @@ import br.com.armazenagem.repository.MovimentacaoRepository;
  */
 @Service
 public class MovimentacaoService {
+
+    private static final Logger log = LoggerFactory.getLogger(MovimentacaoService.class);
 
     /** Casas decimais das quantidades, igual à coluna DECIMAL(10,3). */
     private static final int ESCALA = 3;
@@ -83,6 +87,11 @@ public class MovimentacaoService {
         Movimentacao movimentacao = movimentacaoRepository.save(new Movimentacao(
                 agora, request.tipoOperacao(), quantidade, request.responsavel().strip(),
                 compartimento, ingrediente));
+
+        log.info("Movimentação {} registrada: {} de {} de {} em {}, por {}",
+                movimentacao.getId(), movimentacao.getTipoOperacao(),
+                movimentacao.getUnidade().formatar(quantidade), ingrediente.getNome(),
+                compartimento.getCodigo(), movimentacao.getResponsavel());
         return MovimentacaoResponse.de(movimentacao);
     }
 
